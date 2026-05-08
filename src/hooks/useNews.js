@@ -20,13 +20,18 @@ export function useNews() {
     }
 
     setLoading(prev => ({ ...prev, [category]: true }));
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    
     try {
       const isProd = import.meta.env.PROD;
       const url = isProd 
         ? `/api/news?category=${category}`
         : `https://newsapi.org/v2/top-headlines?category=${category}&country=us&pageSize=5&apiKey=${API_KEY}`;
       
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      
       if (!res.ok) throw new Error(`News API error: ${res.status}`);
       const data = await res.json();
       const items = (data.articles || []).map(a => ({
