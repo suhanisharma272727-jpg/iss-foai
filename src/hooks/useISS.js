@@ -61,20 +61,15 @@ export function useISS() {
 
   const fetchAstronauts = useCallback(async () => {
     try {
-      // Use a secure proxy or alternative source for astronauts
-      const res = await fetch('https://corridor-api.vercel.app/api/astros');
+      const isProd = import.meta.env.PROD;
+      const url = isProd ? '/api/astros' : 'http://api.open-notify.org/astros.json';
+      
+      const res = await fetch(url);
       if (!res.ok) throw new Error('Failed to fetch astronauts');
       const data = await res.json();
       setAstronauts({ number: data.number, people: data.people || [] });
-    } catch {
-      // Fallback if the first one fails
-      try {
-        const res = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent('http://api.open-notify.org/astros.json'));
-        const data = await res.json();
-        setAstronauts({ number: data.number, people: data.people || [] });
-      } catch (err) {
-        console.error('Astronauts fetch failed:', err);
-      }
+    } catch (err) {
+      console.error('Astronauts fetch failed:', err);
     }
   }, []);
 
