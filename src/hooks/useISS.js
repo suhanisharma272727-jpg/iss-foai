@@ -14,9 +14,15 @@ export function useISS() {
   const prevTime = useRef(null);
 
   const fetchPosition = useCallback(async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
+
     try {
-      // wheretheiss.at supports HTTPS and provides velocity directly
-      const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
+      const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544', {
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
       if (!res.ok) throw new Error('Failed to fetch ISS position');
       const data = await res.json();
       
@@ -35,7 +41,6 @@ export function useISS() {
       prevPos.current = { lat, lon };
       prevTime.current = now;
 
-      // Update trajectory (last 15)
       setTrajectory(prev => {
         const updated = [...prev, [lat, lon]];
         return updated.slice(-15);
@@ -44,10 +49,15 @@ export function useISS() {
       setLoading(false);
       setError(null);
     } catch (err) {
-      setError(err.message);
-      setLoading(false);
+      if (err.name === 'AbortError') {
+        setError('Connection timed out. Retrying...');
+      } else {
+        setError(err.message);
+      }
+      // Don't set loading to false if we never got data
+      if (trajectory.length > 0) setLoading(false);
     }
-  }, []);
+  }, [trajectory.length]);
 
   const fetchAstronauts = useCallback(async () => {
     try {

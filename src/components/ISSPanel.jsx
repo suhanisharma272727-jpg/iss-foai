@@ -6,36 +6,45 @@ export default function ISSPanel({ iss }) {
     astronauts, loading, error, refresh
   } = iss;
 
-  if (loading) return <div className="spinner" />;
-  if (error) return (
-    <div className="error-box">
-      <p>⚠️ {error}</p>
-      <button className="btn btn-primary" onClick={refresh}>Retry</button>
-    </div>
-  );
+  const isInitialLoading = loading && !position;
 
   return (
     <div>
+      {error && (
+        <div className="error-box" style={{ padding: '10px', marginBottom: '15px', borderRadius: '8px', background: 'rgba(242, 85, 85, 0.1)', border: '1px solid var(--red)' }}>
+          <p style={{ fontSize: '0.75rem', color: 'var(--red)' }}>⚠️ {error}</p>
+        </div>
+      )}
+
       {/* Stats Row */}
       <div className="stats-row">
         <div className="stat-card">
           <div className="stat-label">Latitude</div>
-          <div className="stat-value">{position?.lat?.toFixed(4) || '—'}</div>
+          <div className={`stat-value ${isInitialLoading ? 'skeleton' : ''}`} style={{ minWidth: '80px', height: isInitialLoading ? '1.8rem' : 'auto' }}>
+            {position?.lat?.toFixed(4) || (isInitialLoading ? '' : '—')}
+          </div>
           <div className="stat-change up">📍 Real-time</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Longitude</div>
-          <div className="stat-value">{position?.lon?.toFixed(4) || '—'}</div>
+          <div className={`stat-value ${isInitialLoading ? 'skeleton' : ''}`} style={{ minWidth: '80px', height: isInitialLoading ? '1.8rem' : 'auto' }}>
+            {position?.lon?.toFixed(4) || (isInitialLoading ? '' : '—')}
+          </div>
           <div className="stat-change up">📍 Real-time</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Current Speed</div>
-          <div className="stat-value accent">{speed.toLocaleString()} <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>km/h</span></div>
+          <div className={`stat-value accent ${isInitialLoading ? 'skeleton' : ''}`} style={{ minWidth: '120px', height: isInitialLoading ? '1.8rem' : 'auto' }}>
+            {speed ? `${speed.toLocaleString()} ` : (isInitialLoading ? '' : '— ')}
+            {!isInitialLoading && speed > 0 && <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>km/h</span>}
+          </div>
           <div className="stat-change up">↗ Orbiting</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Astronauts</div>
-          <div className="stat-value green">{astronauts.number}</div>
+          <div className={`stat-value green ${isInitialLoading ? 'skeleton' : ''}`} style={{ minWidth: '40px', height: isInitialLoading ? '1.8rem' : 'auto' }}>
+            {astronauts.number || (isInitialLoading ? '' : '0')}
+          </div>
           <div className="stat-change">on board</div>
         </div>
       </div>
