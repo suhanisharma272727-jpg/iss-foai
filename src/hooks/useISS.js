@@ -18,25 +18,36 @@ export function useISS() {
     const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
 
     try {
-      const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544', {
-        signal: controller.signal
-      });
+      const isProd = import.meta.env.PROD;
+      const url = isProd ? '/api/iss' : 'http://api.open-notify.org/iss-now.json';
+      
+      const res = await fetch(url, { signal: controller.signal });
       clearTimeout(timeoutId);
 
       if (!res.ok) throw new Error('Failed to fetch ISS position');
       const data = await res.json();
       
-      const lat = parseFloat(data.latitude);
-      const lon = parseFloat(data.longitude);
+      const lat = parseFloat(data.iss_position.latitude);
+      const lon = parseFloat(data.iss_position.longitude);
       const now = data.timestamp * 1000;
-      const spd = Math.round(data.velocity);
 
       setPosition({ lat, lon });
-      setSpeed(spd);
-      setSpeedHistory(prev => {
-        const updated = [...prev, { time: now, speed: spd }];
-        return updated.slice(-30);
-      });
+
+      // Calculate speed manually
+      if (prevPos.current && prevTime.current) {
+        const dist = haversineDistance(
+          prevPos.current.lat, prevPos.current.lon, lat, lon
+        );
+        const timeDiff = (now - prevTime.current) / 1000;
+        const spd = calculateSpeed(dist, timeDiff);
+        if (spd > 0 && spd < 40000) {
+          setSpeed(Math.round(spd));
+          setSpeedHistory(prev => {
+            const updated = [...prev, { time: now, speed: Math.round(spd) }];
+            return updated.slice(-30);
+          });
+        }
+      }
 
       prevPos.current = { lat, lon };
       prevTime.current = now;
