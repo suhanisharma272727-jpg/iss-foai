@@ -15,30 +15,22 @@ export function useISS() {
 
   const fetchPosition = useCallback(async () => {
     try {
-      const res = await fetch('http://api.open-notify.org/iss-now.json');
+      // wheretheiss.at supports HTTPS and provides velocity directly
+      const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
       if (!res.ok) throw new Error('Failed to fetch ISS position');
       const data = await res.json();
-      const lat = parseFloat(data.iss_position.latitude);
-      const lon = parseFloat(data.iss_position.longitude);
+      
+      const lat = parseFloat(data.latitude);
+      const lon = parseFloat(data.longitude);
       const now = data.timestamp * 1000;
+      const spd = Math.round(data.velocity);
 
       setPosition({ lat, lon });
-
-      // Calculate speed
-      if (prevPos.current && prevTime.current) {
-        const dist = haversineDistance(
-          prevPos.current.lat, prevPos.current.lon, lat, lon
-        );
-        const timeDiff = (now - prevTime.current) / 1000;
-        const spd = calculateSpeed(dist, timeDiff);
-        if (spd > 0 && spd < 40000) {
-          setSpeed(Math.round(spd));
-          setSpeedHistory(prev => {
-            const updated = [...prev, { time: now, speed: Math.round(spd) }];
-            return updated.slice(-30);
-          });
-        }
-      }
+      setSpeed(spd);
+      setSpeedHistory(prev => {
+        const updated = [...prev, { time: now, speed: spd }];
+        return updated.slice(-30);
+      });
 
       prevPos.current = { lat, lon };
       prevTime.current = now;
@@ -59,12 +51,20 @@ export function useISS() {
 
   const fetchAstronauts = useCallback(async () => {
     try {
-      const res = await fetch('http://api.open-notify.org/astros.json');
+      // Use a secure proxy or alternative source for astronauts
+      const res = await fetch('https://corridor-api.vercel.app/api/astros');
       if (!res.ok) throw new Error('Failed to fetch astronauts');
       const data = await res.json();
       setAstronauts({ number: data.number, people: data.people || [] });
     } catch {
-      // silently fail for astronauts
+      // Fallback if the first one fails
+      try {
+        const res = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent('http://api.open-notify.org/astros.json'));
+        const data = await res.json();
+        setAstronauts({ number: data.number, people: data.people || [] });
+      } catch (err) {
+        console.error('Astronauts fetch failed:', err);
+      }
     }
   }, []);
 
